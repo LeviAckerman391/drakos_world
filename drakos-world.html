@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>عالم دراكوس</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#120d18;--panel:#1c1424d9;--ink:#f1e6d4;--dim:#a99bb8;--gold:#f2b35a;--red:#e5484d;--line:#ffffff22}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;overflow:hidden}
+#fx{position:fixed;inset:0;width:100%;height:100%}
+#app{position:relative;height:100%;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:10px;gap:8px}
+#top{display:none;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px}
+#top .hp{flex:1;height:8px;background:#0006;border-radius:4px;overflow:hidden}
+#top .hp i{display:block;height:100%;width:100%;background:var(--red);transition:width .5s}
+button{font:inherit;color:var(--ink);background:#ffffff14;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:hover{background:#ffffff26}
+#story{flex:1;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:none}
+#ev{display:none;color:var(--gold);font-size:13px;margin-bottom:8px}
+#scene{font-size:18px;line-height:1.9;white-space:pre-wrap}
+#choices{display:none;flex-direction:column;gap:8px}
+#choices button{text-align:right;padding:12px 14px;font-size:15px}
+#free{display:none;gap:8px}
+#free input{flex:1;font:inherit;color:var(--ink);background:#0007;border:1px solid var(--line);border-radius:10px;padding:10px}
+#intro{margin:auto;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;padding:12px}
+#intro h1{font-size:46px;margin:0;color:var(--gold);text-shadow:0 0 28px #f2b35a88}
+#intro p{max-width:460px;line-height:1.8;color:var(--dim);margin:0}
+#intro input{font:inherit;font-size:17px;color:var(--ink);background:#0007;border:1px solid var(--line);border-radius:10px;padding:10px;width:240px;text-align:center}
+.roles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.roles button.on{background:var(--gold);color:#241808;border-color:var(--gold)}
+#go{background:var(--gold);color:#241808;font-weight:700;font-size:18px;padding:12px 40px;border-color:var(--gold)}
+#mem{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#mem>div{background:#1c1424;border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:520px;max-height:80%;overflow:auto}
+.npc{margin:10px 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.bar{height:6px;background:#0006;border-radius:3px;margin:4px 0;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0}
+.dim{color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="app">
+  <div id="top"><span id="day"></span><div class="hp"><i id="hpi"></i></div><span id="hpt"></span><button id="bm">ذاكرة العالم</button><button id="bn">جديد</button></div>
+  <div id="intro">
+    <h1>عالم دراكوس</h1>
+    <p>مدينة المنارة العليا على جرف عالٍ، والغسق ضباب زاحف يحوّل الناس إلى ظلال. مدير اللعبة ذكاء اصطناعي بيألّف قصتك لحظة بلحظة، والشخصيات بتفتكر اللي تعمله.</p>
+    <input id="nm" placeholder="اسم شخصيتك" maxlength="20">
+    <div class="roles" id="roles">
+      <button class="on" data-r="قائد حرس ماهر بالخطاطيف والسيف">قائد حرس</button>
+      <button data-r="عالم يفك أسرار الغسق">عالم أسرار</button>
+      <button data-r="ظل لص يعرف كل أزقة المدينة">ظل لص</button>
+    </div>
+    <div class="dim">مفتاح Gemini المجاني (بيتحفظ في متصفحك بس)</div>
+    <input id="key" type="password" placeholder="الصق المفتاح هنا" style="width:280px">
+    <input id="mdl" placeholder="اسم النموذج (اختياري)" style="width:280px;font-size:13px">
+    <button id="test">اختبر المفتاح</button>
+    <a class="dim" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">هات مفتاح مجاني من هنا</a>
+    <button id="go">ابدأ الرحلة</button>
+    <button id="cont" style="display:none">كمّل رحلتك القديمة</button>
+    <div class="dim" id="warn"></div>
+  </div>
+  <div id="story"><div id="ev"></div><div id="scene"></div></div>
+  <div id="choices"></div>
+  <div id="free"><input id="fi" placeholder="أو اكتب أي حاجة تعملها..."><button id="fs">نفّذ</button></div>
+</div>
+<div id="mem"><div><b>ذاكرة العالم</b><div id="memc"></div><button id="mc" style="margin-top:8px">إغلاق</button></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='drakos_world_v1',MAXT=15;
+let S=null,busy=false,mood='calm';
+const MOODS={calm:[120,170,255],danger:[255,90,60],mystery:[170,110,255],sorrow:[150,160,175],triumph:[255,200,90]};
+
+/* ---- atmosphere ---- */
+const cv=$('fx'),cx=cv.getContext('2d');let W,H,P=[],SK=[];
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;SK=[];for(let x=0;x<W;x+=26){SK.push([x,20+Math.random()*90])}}
+rs();addEventListener('resize',rs);
+for(let i=0;i<100;i++)P.push({x:Math.random()*1200,y:Math.random()*900,r:Math.random()*2+.5,v:Math.random()*.6+.2,a:Math.random()});
+function draw(t){
+  const c=MOODS[mood];cx.clearRect(0,0,W,H);
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgb('+(c[0]*.13|0)+','+(c[1]*.13|0)+','+(c[2]*.22|0)+')');g.addColorStop(1,'#120d18');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  const gl=cx.createRadialGradient(W/2,H-160,10,W/2,H-160,Math.max(W,H)*.6);gl.addColorStop(0,'rgba('+c.join(',')+',.28)');gl.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=gl;cx.fillRect(0,0,W,H);
+  for(const p of P){
+    const up=mood==='danger'||mood==='triumph';
+    p.y+=up?-p.v:p.v*(mood==='sorrow'?2.4:.5);p.x+=Math.sin((p.y+p.a*60)/40)*.3;
+    if(p.y<-5)p.y=H+5;if(p.y>H+5)p.y=-5;if(p.x>W+5)p.x=0;
+    cx.fillStyle='rgba('+c.join(',')+','+(.2+.5*p.a)+')';cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.3);cx.fill();
+  }
+  cx.fillStyle='#09060d';
+  for(const s of SK)cx.fillRect(s[0],H-s[1],24,s[1]);
+  cx.fillRect(W/2-18,H-230,36,230);cx.beginPath();cx.moveTo(W/2-26,H-230);cx.lineTo(W/2,H-285);cx.lineTo(W/2+26,H-230);cx.fill();
+  cx.fillStyle='rgba('+c.join(',')+','+(.7+.3*Math.sin(t/500))+')';cx.beginPath();cx.arc(W/2,H-240,5,0,6.3);cx.fill();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+/* ---- state ---- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null}catch(e){return null}}
+const old=load();
+if(old&&old.name){$('cont').style.display='block'}
+let role=$('roles').firstElementChild.dataset.r;
+$('roles').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('roles').children].forEach(x=>x.classList.remove('on'));b.classList.add('on');role=b.dataset.r};
+$('go').onclick=()=>{if(!prep())return;S={name:($('nm').value||'المسافر').trim(),role,hp:100,day:1,turn:0,npcs:{},log:[],ended:false};save();begin('بداية اللعبة: اللاعب يصل إلى بوابة المنارة العليا عند الغروب')};
+$('cont').onclick=()=>{if(!prep())return;S=old;enter();if(S.last){show(S.last)}else begin('كمّل')};
+$('bn').onclick=()=>{if(confirm('تبدأ لعبة جديدة؟')){location.reload()}};
+$('bm').onclick=()=>{renderMem();$('mem').style.display='flex'};$('mc').onclick=()=>$('mem').style.display='none';
+
+function enter(){['intro'].forEach(i=>$(i).style.display='none');$('top').style.display='flex';$('story').style.display='block';$('free').style.display='flex';upTop()}
+function upTop(){$('day').textContent='اليوم '+S.day;$('hpi').style.width=Math.max(0,S.hp)+'%';$('hpt').textContent=S.hp+'%'}
+
+/* ---- game master ---- */
+async function gm(action){
+  const key=getK();if(!key)throw {code:'no_key'};
+  const final=S.turn+1>=MAXT||S.hp<=0;
+  const prompt=`أنت مدير لعبة ذكي في لعبة قصة عربية اسمها "عالم دراكوس". العالم: مدينة "المنارة العليا" على جرف عالٍ، والغسق ضباب أحمر زاحف يحوّل الناس إلى ظلال، وفيلق "الحرس الفضي" يقاتل بالخطاطيف والسيوف. أسرار وخيانات وتضحيات، بنبرة ملحمية حزينة. كل الأسماء والشخصيات من تأليفك، وممنوع استخدام شخصيات من أعمال معروفة.
+قواعد: اكتب بعربية سهلة ومشوّقة. المشهد من 70 إلى 120 كلمة، ويستخدم ذاكرة الشخصيات وقرارات اللاعب السابقة ويشير لها. اعرض شخصية أو اثنتين في المشهد بأسماء ثابتة. للاعب 3 اختيارات قصيرة (حتى 8 كلمات) مختلفة النتائج. غيّر hp_delta (من -25 إلى +10) حسب المخاطرة. لا تكرر المشاهد.
+الحالة: ${JSON.stringify({اللاعب:S.name,الدور:S.role,اليوم:S.day,رقم_الدور:S.turn+1,من:MAXT,الصحة:S.hp,الشخصيات:S.npcs,ملخص_ما_سبق:S.log.slice(-5)})}
+فعل اللاعب الآن: ${action}
+${final?'هذا هو الدور الأخير: اكتب خاتمة أسطورية تلخص مصير اللاعب والمدينة وكل شخصية بحسب قراراته، واجعل choices مصفوفة فارغة وended=true.':'ended=false.'}
+أخرج JSON فقط، بدون أي شرح، بهذا الشكل: {"scene":"","mood":"calm|danger|mystery|sorrow|triumph","choices":["","",""],"hp_delta":0,"event":"حدث قصير في العالم أو فارغ","npcs":[{"name":"","attitude":0,"memory":"جملة قصيرة عما تتذكره عن اللاعب"}],"summary":"سطر واحد يلخص ما حدث","ended":false}`;
+  return await callG(key,prompt);
+}
+
+function getK(){try{return localStorage.getItem('drk_key')||''}catch(e){return ''}}
+function prep(){const k=$('key').value.trim()||getK();if(!k){$('warn').textContent='حط المفتاح الأول.';return false}
+  try{localStorage.setItem('drk_key',k);localStorage.setItem('drk_model',$('mdl').value.trim())}catch(e){}MD='';return true}
+try{$('key').value=getK();$('mdl').value=localStorage.getItem('drk_model')||''}catch(e){}
+const GB='https://generativelanguage.googleapis.com/v1beta/';let MD='';
+async function pickModel(key){
+  const saved=($('mdl').value||'').trim();if(saved)return saved;
+  const r=await fetch(GB+'models?pageSize=200',{headers:{'x-goog-api-key':key}});
+  if(!r.ok)throw {code:(r.status===400||r.status===403)?'bad_key':'http',status:r.status};
+  const j=await r.json();
+  const all=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/.test(m.name)&&!/(lite|image|tts|live|audio|8b)/.test(m.name)).map(m=>m.name.replace('models/',''));
+  const st=all.filter(n=>!/(preview|exp|thinking)/.test(n)).sort().reverse();
+  const c=st.length?st:all.sort().reverse();
+  if(!c.length)throw {code:'no_model'};
+  return c[0];
+}
+async function callG(key,prompt){
+  if(!MD)MD=await pickModel(key);
+  const r=await fetch(GB+'models/'+MD+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:1}})});
+  if(!r.ok){MD='';throw {code:r.status===429?'quota':(r.status===400||r.status===403)?'bad_key':'http',status:r.status}}
+  const j=await r.json();
+  const parts=((((j.candidates||[])[0]||{}).content||{}).parts)||[];
+  const txt=parts.map(p=>p.text||'').join('');
+  try{return JSON.parse(txt)}catch(e){const m=txt.match(/\{[\s\S]*\}/);if(m)return JSON.parse(m[0]);throw {code:'parse'}}
+}
+function errMsg(e){const c=e&&e.code;
+  return c==='no_key'?'حط المفتاح الأول.':c==='bad_key'?'المفتاح أو اسم النموذج مش مظبوط.':c==='quota'?'خلص الحد المجاني دلوقتي، استنى شوية وجرّب تاني.':c==='no_model'?'مفيش نموذج مناسب ظاهر لمفتاحك، اكتب اسم نموذج بإيدك.':c==='parse'?'الرد جه بشكل غلط، جرّب تاني.':'حصلت مشكلة'+(e&&e.status?' ('+e.status+')':'')+'، جرّب تاني.'}
+$('test').onclick=async()=>{const k=$('key').value.trim();if(!k){$('warn').textContent='حط المفتاح الأول.';return}
+  $('warn').textContent='بختبر...';try{const m=await pickModel(k);$('warn').textContent='المفتاح شغال، النموذج: '+m}catch(e){$('warn').textContent=errMsg(e)}};
+
+async function begin(action){
+  if(busy)return;busy=true;enter();
+  $('choices').style.display='none';$('ev').style.display='none';
+  $('scene').textContent='مدير اللعبة بيألّف مشهدك...';$('scene').style.opacity='.6';
+  try{
+    const r=await gm(action);
+    S.turn++;if(S.turn%3===0)S.day++;
+    S.hp=Math.max(0,Math.min(100,S.hp+(+r.hp_delta||0)));
+    (r.npcs||[]).forEach(n=>{if(n&&n.name)S.npcs[n.name]={attitude:Math.max(-100,Math.min(100,+n.attitude||0)),memory:String(n.memory||'')}});
+    S.log.push(String(r.summary||'').slice(0,160));
+    if(S.hp<=0)r.ended=true;
+    S.ended=!!r.ended;S.last={scene:String(r.scene||''),mood:r.mood,choices:r.choices||[],event:r.event||'',ended:S.ended};
+    save();show(S.last);
+  }catch(e){
+    const m=errMsg(e);
+    $('scene').style.opacity='1';$('scene').textContent=m;
+    if(S.turn>0||S.last){const b=document.createElement('button');b.textContent='جرّب تاني';b.onclick=()=>{if(S.last)show(S.last)};$('choices').replaceChildren(b);$('choices').style.display='flex'}
+  }
+  busy=false;
+}
+
+let tw,shown;
+function show(L){
+  enter();mood=MOODS[L.mood]?L.mood:'calm';upTop();
+  const sc=$('scene');sc.style.opacity='1';
+  const ev=$('ev');if(L.event){ev.textContent='⚡ '+L.event;ev.style.display='block'}else ev.style.display='none';
+  $('choices').style.display='none';
+  const txt=L.scene;let i=0;shown=false;clearInterval(tw);sc.textContent='';
+  const done=()=>{if(shown)return;shown=true;clearInterval(tw);sc.textContent=txt;$('story').scrollTop=1e5;choices(L)};
+  tw=setInterval(()=>{i+=2;sc.textContent=txt.slice(0,i);$('story').scrollTop=1e5;if(i>=txt.length)done()},18);
+  $('story').onclick=done;
+}
+function choices(L){
+  const box=$('choices');box.replaceChildren();
+  if(L.ended){
+    const t=document.createElement('div');t.className='dim';t.textContent=S.hp<=0?'سقطت... لكن حكايتك اتحكت.':'انتهت رحلتك في عالم دراكوس.';
+    const b=document.createElement('button');b.textContent='لعبة جديدة';b.onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+    box.append(t,b);box.style.display='flex';$('free').style.display='none';return;
+  }
+  $('free').style.display='flex';
+  (L.choices||[]).slice(0,3).forEach(c=>{const b=document.createElement('button');b.textContent=String(c);b.onclick=()=>begin(String(c));box.append(b)});
+  box.style.display='flex';
+}
+$('fs').onclick=()=>{const v=$('fi').value.trim();if(v){$('fi').value='';begin(v)}};
+$('fi').onkeydown=e=>{if(e.key==='Enter')$('fs').click()};
+
+function renderMem(){
+  const box=$('memc');box.replaceChildren();
+  const names=Object.keys(S?S.npcs:{});
+  if(!names.length){const d=document.createElement('div');d.className='dim';d.textContent='لسه محدش اتعرف عليك.';box.append(d);return}
+  names.forEach(n=>{
+    const o=S.npcs[n],d=document.createElement('div');d.className='npc';
+    const t=document.createElement('b');t.textContent=n;
+    const bar=document.createElement('div');bar.className='bar';
+    const i=document.createElement('i');const p=Math.abs(o.attitude)/2;
+    i.style.width=p+'%';i.style[o.attitude>=0?'right':'left']='50%';i.style.background=o.attitude>=0?'#5ad17a':'#e5484d';
+    bar.append(i);
+    const m=document.createElement('div');m.className='dim';m.textContent=o.memory;
+    d.append(t,bar,m);box.append(d);
+  });
+}
+$('warn').textContent='المفتاح بيتحفظ في متصفحك بس، ماتبعتوش لحد.';
+</script>
+</body>
+</html>
